@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "framer-motion";
+import { H1, H3, Caption } from "@/components/ui/Typography";
 
 // 3D scene is always client-only — never touches the server render path
 const OrbScene = dynamic(() => import("@/components/3d/OrbScene"), {
@@ -130,31 +131,32 @@ export default function HoldingPage() {
           animate="visible"
         >
 
-          {/* Eyebrow label */}
-          <motion.p
-            className="font-mono text-[11px] tracking-[0.5em] uppercase text-gold mb-10"
+          {/* Eyebrow label — H3 small-caps style */}
+          <motion.div
+            className="mb-10"
             variants={reducedMotion ? {} : fadeUpVariants}
           >
-            Digital Creative Agency
-          </motion.p>
+            <H3 as="p" className="text-label text-gold">
+              Digital Creative Agency
+            </H3>
+          </motion.div>
 
-          {/* Hero headline — brutalist scale */}
-          <motion.h1
-            className="font-black leading-[0.88] tracking-[-0.04em] text-ghost mb-8"
-            style={{ fontSize: "clamp(4.5rem, 16vw, 13rem)" }}
+          {/* Hero headline — H1 with Archivo Expanded Black */}
+          <motion.div
+            className="mb-8"
             variants={reducedMotion ? {} : fadeUpVariants}
           >
-            WE BUILD
-            <br />
-            <span
-              className="text-transparent"
-              style={{
-                WebkitTextStroke: "2px #C9A96E",
-              }}
-            >
-              WORLDS.
-            </span>
-          </motion.h1>
+            <H1 className="text-display-2xl text-ghost leading-[0.88]">
+              WE BUILD
+              <br />
+              <span
+                className="text-transparent"
+                style={{ WebkitTextStroke: "2px #C9A96E" }}
+              >
+                WORLDS.
+              </span>
+            </H1>
+          </motion.div>
 
           {/* Gold rule */}
           <motion.div
@@ -162,13 +164,15 @@ export default function HoldingPage() {
             variants={reducedMotion ? {} : lineVariants}
           />
 
-          {/* Sub-headline */}
-          <motion.p
-            className="font-mono text-[13px] tracking-[0.2em] uppercase text-ghost-dim max-w-sm leading-loose mb-16"
+          {/* Sub-headline — Body type */}
+          <motion.div
+            className="max-w-sm mb-16"
             variants={reducedMotion ? {} : fadeUpVariants}
           >
-            Immersive web experiences for brands that refuse to be ordinary.
-          </motion.p>
+            <Caption className="text-ghost-dim text-center text-base leading-loose">
+              Immersive web experiences for brands that refuse to be ordinary.
+            </Caption>
+          </motion.div>
 
           {/* Metrics row */}
           <motion.div
@@ -189,7 +193,9 @@ export default function HoldingPage() {
               className="group relative inline-flex items-center gap-3 bg-gold text-onyx font-mono text-[11px] tracking-[0.35em] uppercase font-bold px-8 py-4 overflow-hidden transition-transform duration-200 hover:scale-[1.02] active:scale-[0.99] cursor-default"
               aria-label="Begin the Jesko Jets project"
             >
-              <span className="relative z-10">Begin Jesko Jets Brief</span>
+              <H3 as="span" className="relative z-10 text-label text-onyx">
+                Begin Jesko Jets Brief
+              </H3>
               <span className="relative z-10 text-base leading-none">→</span>
               {/* Gold shimmer sweep */}
               <span
