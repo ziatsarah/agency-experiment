@@ -24,6 +24,16 @@
   --font-body:    var(--font-inter),   system-ui, -apple-system, sans-serif;
   --font-mono:    "JetBrains Mono", "Fira Code", ui-monospace, monospace;
 
+  /* ── Jesko Jets Brand Colors ── */
+  --color-jj-sky:        #7AAFC6;
+  --color-jj-sky-deep:   #4E8BA8;
+  --color-jj-cream:      #E8DDD0;
+  --color-jj-cream-dark: #D6CBBC;
+  --color-jj-dark:       #1A1610;
+  --color-jj-ink:        #1C1812;
+  --color-jj-warm-white: #F2EDE5;
+  --color-jj-champagne:  #C8B898;
+
   /* ── Easing tokens ── */
   --ease-expo-out:  cubic-bezier(0.16, 1, 0.3, 1);
   --ease-cinematic: cubic-bezier(0.76, 0, 0.24, 1);
