@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOVEREIGN DETAIL — Yacht Detailing</title>
+
+  <!-- ── Fonts ── -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- ── Three.js ── -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <!-- ── Tailwind CSS ── -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Bebas Neue"', 'Impact', '"Arial Black"', 'sans-serif'],
+            mono:    ['"IBM Plex Mono"', 'monospace'],
+          },
+          colors: {
+            navy: '#040D28',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: #040D28;
+      color: #ffffff;
+      font-family: 'IBM Plex Mono', monospace;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* ── Three.js canvas host ── */
+    #canvas-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Hero display text ── */
+    .display {
+      font-family: 'Bebas Neue', Impact, 'Arial Black', sans-serif;
+      font-size: clamp(7rem, 21vw, 21rem);
+      line-height: 0.86;
+      letter-spacing: -0.01em;
+      color: #fff;
+      position: absolute;
+      z-index: 10;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* ── Service cells ── */
+    .svc {
+      border: 3px solid #fff;
+      margin: -1.5px;
+      padding: 2.5rem 2rem;
+      transition: background 0.18s, color 0.18s;
+      cursor: default;
+    }
+    .svc:hover { background: #fff; color: #040D28; }
+    .svc:hover .svc-num,
+    .svc:hover .svc-desc { color: rgba(4,13,40,0.55); }
+    .svc:hover .svc-name { color: #040D28; }
+
+    .svc-num  { font-size: 0.6rem; letter-spacing: 0.22em; color: rgba(255,255,255,0.35); margin-bottom: 1rem; text-transform: uppercase; }
+    .svc-name { font-family: 'Bebas Neue', sans-serif; font-size: clamp(1.7rem, 3.2vw, 2.8rem); letter-spacing: 0.025em; line-height: 1.05; margin-bottom: 1rem; }
+    .svc-desc { font-size: 0.72rem; line-height: 1.75; color: rgba(255,255,255,0.5); }
+
+    /* ── Stat cells ── */
+    .stat-num  { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3.5rem, 8vw, 6.5rem); letter-spacing: 0.02em; line-height: 1; }
+    .stat-lbl  { font-size: 0.6rem; letter-spacing: 0.2em; color: rgba(255,255,255,0.38); margin-top: 0.3rem; text-transform: uppercase; }
+
+    /* ── CTA button ── */
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 1rem;
+      border: 3px solid #fff;
+      padding: 1.1rem 2.2rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase;
+      color: #fff; text-decoration: none;
+      transition: background 0.18s, color 0.18s;
+    }
+    .cta-btn:hover { background: #fff; color: #040D28; }
+
+    /* ── Nav link ── */
+    .nav-link {
+      font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase;
+      color: rgba(255,255,255,0.45); text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-link:hover { color: #fff; }
+
+    /* ── Subtle film grain ── */
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 999; opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ── Mobile grid collapse ── */
+    @media (max-width: 900px) {
+      .svc-grid { grid-template-columns: 1fr 1fr !important; }
+    }
+    @media (max-width: 580px) {
+      .svc-grid { grid-template-columns: 1fr !important; }
+      .split-grid { grid-template-columns: 1fr !important; }
+      .split-border { border-right: none !important; border-bottom: 3px solid #fff; }
+      .display { font-size: clamp(5rem, 18vw, 21rem); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Film grain -->
+<div class="grain"></div>
+
+<!-- ══════════════════════════════════════════════
+     NAVIGATION
+══════════════════════════════════════════════ -->
+<nav style="
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  border-bottom: 3px solid #fff;
+  background: rgba(4,13,40,0.88);
+  backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.1rem 2.5rem;
+">
+  <span style="font-family:'Bebas Neue',sans-serif; font-size: 1.4rem; letter-spacing: 0.2em;">
+    SOVEREIGN DETAIL
+  </span>
+
+  <div style="display:flex; align-items:center; gap:2.5rem;">
+    <a href="#services" class="nav-link">Services</a>
+    <a href="#contact"  class="nav-link">Contact</a>
+    <a href="#contact"  class="cta-btn" style="padding:0.55rem 1.4rem; font-size:0.62rem;">Book Now</a>
+  </div>
+</nav>
+
+
+<!-- ══════════════════════════════════════════════
+     HERO
+══════════════════════════════════════════════ -->
+<section id="hero" style="position:relative; min-height:100vh; overflow:hidden; border-bottom:3px solid #fff;">
+
+  <!-- Three.js canvas -->
+  <div id="canvas-wrap"></div>
+
+  <!-- YACHT — top left, clipping right edge on purpose -->
+  <div class="display" style="top: 12vh; left: 3vw;">YACHT</div>
+
+  <!-- DETAILING — bottom left -->
+  <div class="display" style="bottom: 9vh; left: 3vw;">DETAILING</div>
+
+  <!-- Right-side metadata column -->
+  <div style="
+    position:absolute; z-index:10; top:50%; right:3.5vw; transform:translateY(-50%);
+    font-size:0.62rem; letter-spacing:0.22em; color:rgba(255,255,255,0.35);
+    line-height:2.4; text-align:right; text-transform:uppercase;
+  ">
+    <div>Precision Detailing</div>
+    <div>for Exceptional</div>
+    <div>Vessels</div>
+    <div style="margin-top:1.8rem; color:rgba(255,255,255,0.18);">— Est. 2009</div>
+  </div>
+
+  <!-- Scroll prompt -->
+  <div style="
+    position:absolute; z-index:10; bottom:4vh; right:3.5vw;
+    display:flex; align-items:center; gap:0.8rem;
+    font-size:0.58rem; letter-spacing:0.22em; color:rgba(255,255,255,0.25);
+    text-transform:uppercase;
+  ">
+    <div style="width:28px; height:1px; background:rgba(255,255,255,0.2);"></div>
+    Scroll
+  </div>
+
+  <!-- Top-left pip: live marker -->
+  <div style="
+    position:absolute; z-index:10; top:calc(5rem + 1.5rem); left:3vw;
+    display:flex; align-items:center; gap:0.6rem;
+    font-size:0.58rem; letter-spacing:0.2em; color:rgba(255,255,255,0.28);
+    text-transform:uppercase;
+  ">
+    <div style="width:6px; height:6px; border-radius:50%; background:#fff; animation:pulse 2s ease-in-out infinite;"></div>
+    System Live
+  </div>
+</section>
+
+<style>
+  @keyframes pulse {
+    0%,100% { opacity:1; }
+    50%      { opacity:0.25; }
+  }
+</style>
+
+
+<!-- ══════════════════════════════════════════════
+     SERVICES
+══════════════════════════════════════════════ -->
+<section id="services" style="border-bottom:3px solid #fff;">
+
+  <!-- Header row -->
+  <div style="
+    padding: 4.5rem 2.5rem 3.5rem;
+    border-bottom: 3px solid #fff;
+    display: flex; align-items: flex-end; justify-content: space-between; gap:2rem;
+  ">
+    <h2 style="font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem,9vw,8rem); letter-spacing:0.02em; line-height:0.9;">
+      OUR<br>SERVICES
+    </h2>
+    <div style="font-size:0.62rem; letter-spacing:0.18em; color:rgba(255,255,255,0.35); line-height:2.2; text-align:right; text-transform:uppercase; flex-shrink:0;">
+      <div>Six Disciplines.</div>
+      <div>One Standard.</div>
+      <div>Perfection.</div>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="svc-grid" style="display:grid; grid-template-columns:repeat(3,1fr);">
+
+    <div class="svc">
+      <div class="svc-num">01 — Exterior</div>
+      <div class="svc-name">Hull Polish &<br>Compounding</div>
+      <div class="svc-desc">Multi-stage machine polishing removes oxidation, swirl marks, and deep scratches. Restores gelcoat to showroom clarity.</div>
+    </div>
+
+    <div class="svc">
+      <div class="svc-num">02 — Deck</div>
+      <div class="svc-name">Teak Deck<br>Restoration</div>
+      <div class="svc-desc">Professional teak cleaning, hand sanding, and marine sealing. Preserves structural integrity and natural warmth.</div>
+    </div>
+
+    <div class="svc">
+      <div class="svc-num">03 — Protection</div>
+      <div class="svc-name">Ceramic<br>Coating</div>
+      <div class="svc-desc">Marine-grade 9H ceramic application. Hydrophobic barrier against salt, UV, and biological fouling. 5-year guarantee.</div>
+    </div>
+
+    <div class="svc">
+      <div class="svc-num">04 — Interior</div>
+      <div class="svc-name">Interior<br>Detailing</div>
+      <div class="svc-desc">Full cabin deep-clean: upholstery conditioning, bilge treatment, headliner restoration, stainless polishing throughout.</div>
+    </div>
+
+    <div class="svc">
+      <div class="svc-num">05 — Hull</div>
+      <div class="svc-name">Anti-Fouling<br>Treatment</div>
+      <div class="svc-desc">Premium anti-fouling paint systems. Reduces drag, protects against marine growth, optimises fuel efficiency year-round.</div>
+    </div>
+
+    <div class="svc">
+      <div class="svc-num">06 — Brightwork</div>
+      <div class="svc-name">Stainless &<br>Chrome Polish</div>
+      <div class="svc-desc">Hand-polished stainless, chrome, and aluminium to mirror finish. Full corrosion inhibitor treatment included.</div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     CONTACT / STATS SPLIT
+══════════════════════════════════════════════ -->
+<section id="contact" style="border-bottom:3px solid #fff;">
+  <div class="split-grid" style="display:grid; grid-template-columns:1fr 1fr; min-height:65vh;">
+
+    <!-- Left: CTA -->
+    <div class="split-border" style="padding:5rem 3rem; border-right:3px solid #fff; display:flex; flex-direction:column; justify-content:space-between; gap:4rem;">
+      <div style="font-size:0.6rem; letter-spacing:0.22em; color:rgba(255,255,255,0.3); text-transform:uppercase;">
+        Request Consultation
+      </div>
+
+      <div>
+        <h2 style="font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem,8.5vw,7.5rem); letter-spacing:0.02em; line-height:0.9; margin-bottom:2rem;">
+          WHAT<br>DOES YOUR<br>VESSEL<br>NEED?
+        </h2>
+        <p style="font-size:0.72rem; line-height:1.85; color:rgba(255,255,255,0.45); max-width:26rem;">
+          Every vessel is unique. We assess condition, material composition, and
+          exposure history before recommending a bespoke detailing protocol.
+          Your yacht deserves nothing less than precision.
+        </p>
+      </div>
+
+      <a href="mailto:info@sovereigndetail.com" class="cta-btn" style="align-self:flex-start;">
+        Begin Consultation <span style="font-size:1.1rem; margin-left:0.25rem;">→</span>
+      </a>
+    </div>
+
+    <!-- Right: Stats -->
+    <div style="padding:5rem 3rem; display:flex; flex-direction:column; justify-content:space-between;">
+
+      <div style="padding-bottom:3rem; border-bottom:1px solid rgba(255,255,255,0.15);">
+        <div class="stat-num">500+</div>
+        <div class="stat-lbl">Vessels Detailed</div>
+      </div>
+
+      <div style="padding:3rem 0; border-bottom:1px solid rgba(255,255,255,0.15);">
+        <div class="stat-num">15+</div>
+        <div class="stat-lbl">Years of Expertise</div>
+      </div>
+
+      <div style="padding-top:3rem;">
+        <div class="stat-num">100%</div>
+        <div class="stat-lbl">Client Retention Rate</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════════ -->
+<footer>
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:2rem 2.5rem; border-bottom:3px solid #fff; flex-wrap:wrap; gap:1.5rem;">
+    <span style="font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:0.18em;">
+      SOVEREIGN DETAIL
+    </span>
+    <div style="display:flex; gap:2.5rem; flex-wrap:wrap;">
+      <a href="#hero"     class="nav-link">Home</a>
+      <a href="#services" class="nav-link">Services</a>
+      <a href="#contact"  class="nav-link">Contact</a>
+      <a href="#"         class="nav-link">Careers</a>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:1.4rem 2.5rem; flex-wrap:wrap; gap:1rem;">
+    <span style="font-size:0.58rem; letter-spacing:0.14em; color:rgba(255,255,255,0.2); text-transform:uppercase;">
+      © 2024 Sovereign Detail. All rights reserved.
+    </span>
+    <span style="font-size:0.58rem; letter-spacing:0.14em; color:rgba(255,255,255,0.2); text-transform:uppercase;">
+      Miami · Monaco · Dubai
+    </span>
+  </div>
+</footer>
+
+
+<!-- ══════════════════════════════════════════════
+     THREE.JS — WIREFRAME GEO + SCROLL + TOUCH
+══════════════════════════════════════════════ -->
+<script>
+(function () {
+  /* ── Renderer ─────────────────────────────────────────────────── */
+  const wrap = document.getElementById('canvas-wrap');
+  const W = () => wrap.offsetWidth;
+  const H = () => wrap.offsetHeight;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(W(), H());
+  renderer.setClearColor(0x000000, 0);
+  wrap.appendChild(renderer.domElement);
+
+  /* ── Scene / Camera ───────────────────────────────────────────── */
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(48, W() / H(), 0.1, 100);
+  camera.position.z = 5;
+
+  /* ── Helpers ──────────────────────────────────────────────────── */
+  function wireLine(geo, opacity) {
+    return new THREE.LineSegments(
+      new THREE.WireframeGeometry(geo),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity })
+    );
+  }
+
+  function orbitRing(radius, opacity, tiltX, tiltY, tiltZ) {
+    const pts = [];
+    const SEG = 256;
+    for (let i = 0; i <= SEG; i++) {
+      const a = (i / SEG) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
+    }
+    const geo  = new THREE.BufferGeometry().setFromPoints(pts);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity }));
+    line.rotation.set(tiltX, tiltY, tiltZ);
+    return line;
+  }
+
+  /* ── Objects ──────────────────────────────────────────────────── */
+  // 1. Outer geodesic sphere (icosahedron subdivided)
+  const geo1  = new THREE.IcosahedronGeometry(1.6, 3);
+  const outer = wireLine(geo1, 0.5);
+  scene.add(outer);
+
+  // 2. Inner octahedron — counter-rotates
+  const geo2  = new THREE.OctahedronGeometry(0.85, 2);
+  const inner = wireLine(geo2, 0.22);
+  scene.add(inner);
+
+  // 3. Tiny core tetrahedron — static reference
+  const geo3 = new THREE.TetrahedronGeometry(0.35, 0);
+  const core = wireLine(geo3, 0.18);
+  scene.add(core);
+
+  // 4. Orbit rings at different tilts
+  const r1 = orbitRing(2.3, 0.22, Math.PI / 4, 0, 0);
+  const r2 = orbitRing(2.7, 0.14, -Math.PI / 5, Math.PI / 6, 0);
+  const r3 = orbitRing(3.1, 0.08, Math.PI / 8, 0, Math.PI / 4);
+  scene.add(r1, r2, r3);
+
+  // 5. Particle cloud
+  const pCount = 350;
+  const pPos   = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount; i++) {
+    const r     = 3.8 + Math.random() * 3;
+    const theta = Math.random() * Math.PI * 2;
+    const phi   = Math.acos(2 * Math.random() - 1);
+    pPos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+    pPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    pPos[i * 3 + 2] = r * Math.cos(phi);
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat    = new THREE.PointsMaterial({ color: 0xffffff, size: 0.016, transparent: true, opacity: 0.38 });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  /* ── Refs for materials (for opacity animation) ───────────────── */
+  const outerMat  = outer.material;
+  const innerMat  = inner.material;
+  const coreMat   = core.material;
+  const r1Mat     = r1.material;
+  const r2Mat     = r2.material;
+  const r3Mat     = r3.material;
+
+  /* ── Input state ──────────────────────────────────────────────── */
+  let mx = 0, my = 0;       // normalised mouse [-1, 1]
+  let tx = 0, ty = 0;       // lerped targets
+  let scrollProg = 0;       // 0 → 1 through hero
+
+  window.addEventListener('mousemove', e => {
+    mx =  (e.clientX / innerWidth  - 0.5) * 2;
+    my = -(e.clientY / innerHeight - 0.5) * 2;
+  });
+  window.addEventListener('touchmove', e => {
+    if (!e.touches.length) return;
+    mx =  (e.touches[0].clientX / innerWidth  - 0.5) * 2;
+    my = -(e.touches[0].clientY / innerHeight - 0.5) * 2;
+  }, { passive: true });
+
+  window.addEventListener('scroll', () => {
+    scrollProg = Math.min(scrollY / (innerHeight * 0.85), 1);
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = W() / H();
+    camera.updateProjectionMatrix();
+    renderer.setSize(W(), H());
+  });
+
+  /* ── Animation loop ───────────────────────────────────────────── */
+  let t = 0;
+
+  (function frame() {
+    requestAnimationFrame(frame);
+    t += 0.007;
+
+    // Smooth lerp to mouse
+    tx += (mx - tx) * 0.038;
+    ty += (my - ty) * 0.038;
+
+    // Outer geodesic — follows mouse
+    outer.rotation.y = t * 0.15  + tx * 0.7;
+    outer.rotation.x = t * 0.09  + ty * 0.45;
+
+    // Inner octahedron — counter-rotates, stronger mouse influence
+    inner.rotation.y = -t * 0.22 + tx * 1.1;
+    inner.rotation.x =  t * 0.16 - ty * 0.7;
+    inner.rotation.z =  t * 0.05;
+
+    // Core — spins on z
+    core.rotation.z = t * 0.4;
+    core.rotation.x = t * 0.15 + ty * 0.3;
+
+    // Orbit rings — slow drift
+    r1.rotation.z = t * 0.07  + tx * 0.1;
+    r2.rotation.y = -t * 0.05;
+    r2.rotation.z = t * 0.04  - tx * 0.08;
+    r3.rotation.x = Math.PI / 8 + ty * 0.06;
+    r3.rotation.y = t * 0.03;
+
+    // Particles — very slow rotation
+    particles.rotation.y = t * 0.025;
+    particles.rotation.x = Math.sin(t * 0.1) * 0.05;
+
+    // Breathing pulse on outer sphere
+    const pulse = 1 + Math.sin(t * 1.15) * 0.014;
+    outer.scale.setScalar(pulse);
+
+    // Scroll: fade + scale everything as user scrolls out of hero
+    const fade  = 1 - scrollProg;
+    const sc    = 1 - scrollProg * 0.28;
+    outer.scale.setScalar(pulse * sc);
+    inner.scale.setScalar(sc);
+    core.scale.setScalar(sc);
+    r1.scale.setScalar(sc);
+    r2.scale.setScalar(sc);
+    r3.scale.setScalar(sc);
+    particles.scale.setScalar(sc);
+
+    outerMat.opacity  = 0.50 * fade;
+    innerMat.opacity  = 0.22 * fade;
+    coreMat.opacity   = 0.18 * fade;
+    r1Mat.opacity     = 0.22 * fade;
+    r2Mat.opacity     = 0.14 * fade;
+    r3Mat.opacity     = 0.08 * fade;
+    pMat.opacity      = 0.38 * fade;
+
+    renderer.render(scene, camera);
+  })();
+})();
+</script>
+
+</body>
+</html>
